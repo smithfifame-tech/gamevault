@@ -61,3 +61,13 @@ export function numOrNull(v: unknown): number | null {
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
 }
+
+/* Tableaux passés en paramètre : le pooler Supabase (mode transaction) impose prepare:false, et postgres.js
+   ne connaît alors pas le type attendu. On transmet donc un littéral PostgreSQL explicite, casté côté SQL
+   (ex. `any(${intArray(ids)}::bigint[])`). */
+export function intArray(values: number[]): string {
+  return `{${values.map((v) => String(Math.trunc(Number(v)))).filter((v) => /^-?\d+$/.test(v)).join(',')}}`;
+}
+export function textArray(values: string[]): string {
+  return `{${values.map((s) => `"${String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`).join(',')}}`;
+}

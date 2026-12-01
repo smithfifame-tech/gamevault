@@ -1,6 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
-import { db, num, type Sql } from './db';
+import { db, num, intArray, type Sql } from './db';
 import { isTestKeyMode } from './mode';
 
 export interface Platform { slug: string; name: string; short_name: string; activation: string }
@@ -82,10 +82,10 @@ async function hydrate(rows: Row[], sql: Sql = db()): Promise<Product[]> {
   const test = await isTestKeyMode();
   const stock = await sql<{ product_id: number; platform: string; n: number }[]>`
     select product_id, platform, count(*)::int as n from license_keys
-    where product_id = any(${ids}) and status = 'available' and is_test = ${test}
+    where product_id = any(${intArray(ids)}::bigint[]) and status = 'available' and is_test = ${test}
     group by product_id, platform`;
   const files = await sql<{ product_id: number }[]>`
-    select distinct product_id from digital_files where product_id = any(${ids}) and is_active`;
+    select distinct product_id from digital_files where product_id = any(${intArray(ids)}::bigint[]) and is_active`;
   const fileSet = new Set(files.map((f) => Number(f.product_id)));
   return rows.map((r) => mapProduct(r, stock, fileSet));
 }
@@ -126,7 +126,7 @@ export const getProductBySlug = cache(async (slug: string): Promise<Product | nu
 
 export async function getProductsByIds(ids: number[], sql: Sql = db()): Promise<Product[]> {
   if (!ids.length) return [];
-  const rows = await sql<Row[]>`select * from products where id = any(${ids})`;
+  const rows = await sql<Row[]>`select * from products where id = any(${intArray(ids)}::bigint[])`;
   return hydrate(rows, sql);
 }
 

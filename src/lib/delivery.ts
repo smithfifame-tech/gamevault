@@ -1,5 +1,5 @@
 import 'server-only';
-import { db, type Sql } from './db';
+import { db, intArray, type Sql } from './db';
 import { decryptKey } from './vault';
 import { randomToken, sha256, HttpError } from './security';
 import { getSettings } from './settings';
@@ -94,7 +94,7 @@ export async function getDeliveredKeys(orderId: number): Promise<Record<number, 
 export async function getItemFiles(productIds: number[]) {
   if (!productIds.length) return [];
   const rows = await db()<{ id: string; product_id: string; filename: string; size: string }[]>`
-    select id, product_id, filename, size from digital_files where product_id = any(${productIds}) and is_active order by id`;
+    select id, product_id, filename, size from digital_files where product_id = any(${intArray(productIds)}::bigint[]) and is_active order by id`;
   return rows.map((r) => ({ id: Number(r.id), product_id: Number(r.product_id), filename: r.filename, size: Number(r.size) }));
 }
 
